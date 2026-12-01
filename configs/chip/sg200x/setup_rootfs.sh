@@ -77,6 +77,27 @@ fi
 
 cat /etc/systemd/system/finalize-image.service
 
+# Exclude unused peripheral drivers from the CPU-only A53 image,
+# including copies from later kernel and OSDRV package updates.
+if [ "$BOARD" = licheea53nano ] && [ "$VARIANT" = e ]; then
+  for module in soph_fast_image soph_mipi_rx soph_snsr_i2c soph_vi soph_vpss \
+                soph_dwa soph_vo soph_mipi_tx soph_rgn soph_vcodec soph_jpeg \
+                soph_vc_driver soph_ive soph_tpu soph_wiegand soph_mon soph_fb \
+                aic8800_bsp aic8800_fdrv 8733bs hynitron_touch \
+                hynitron_touch_new gt9xx; do
+    for directory in /mnt/system/ko /lib/modules /usr/lib/modules; do
+      printf 'path-exclude=%s/*/%s.ko*\n' "$directory" "$module"
+    done
+  done > /etc/dpkg/dpkg.cfg.d/licheea53nano-media
+
+  mkdir -p /etc/systemd/system/load-systemko.service.d
+  cat > /etc/systemd/system/load-systemko.service.d/headless.conf <<EOF
+[Service]
+ExecStart=
+ExecStart=busybox sh /etc/init.d/S00kmod start headless
+EOF
+fi
+
 apt install --allow-downgrades -y -f /tmp/install/*.deb
 
 

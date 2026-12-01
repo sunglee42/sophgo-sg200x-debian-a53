@@ -6,6 +6,20 @@ if [ "$1" = "start" ]
 then
 	KERNELRELEASE=$(uname -r)
 
+	# Only the board identity and common SoC modules are used on a headless A53.
+	if [ "${2:-}" = headless ]; then
+		for module in soph_sys soph_base; do
+			[ ! -d "/sys/module/$module" ] || continue
+			file="/mnt/system/ko/$KERNELRELEASE/$module.ko"
+			if [ -f "$file" ]; then
+				insmod "$file" || exit 1
+			else
+				modprobe "$module" || exit 1
+			fi
+		done
+		exit 0
+	fi
+
 	rmmod hynitron_touch
 	rmmod spi_gpio
 	rmmod spi_bitbang

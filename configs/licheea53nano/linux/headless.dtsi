@@ -1,0 +1,47 @@
+
+// Linux peripherals for the CPU/Ethernet-only SD image.
+&usb { status = "disabled"; };
+&spi0 { status = "disabled"; };
+&spi2 { status = "disabled"; };
+&spi3 { status = "disabled"; };
+&spi4 { status = "disabled"; };
+&uart1 { status = "disabled"; };
+&uart2 { status = "disabled"; };
+&uart3 { status = "disabled"; };
+&wifisd { status = "disabled"; };
+&gt9xx { status = "disabled"; };
+&hynitron { status = "disabled"; };
+&st7789 { status = "disabled"; };
+&mipi_rx { status = "disabled"; };
+&mipi_tx { status = "disabled"; };
+&cvi_vo { status = "disabled"; };
+#if (CVIMMAP_FRAMEBUFFER_SIZE > 0)
+&cvi_fb { status = "disabled"; };
+#endif
+
+&i2s0 { status = "disabled"; };
+&i2s3 { status = "disabled"; };
+&adc { status = "disabled"; };
+&dac { status = "disabled"; };
+
+/ {
+	sound_adc { status = "disabled"; };
+	sound_dac { status = "disabled"; };
+	i2s_subsys { status = "disabled"; };
+	cviaudio_core { status = "disabled"; };
+	wifi_pin { status = "disabled"; };
+	bt_pin { status = "disabled"; };
+	mon { status = "disabled"; };
+	tpu { status = "disabled"; };
+	wiegand0 { status = "disabled"; };
+	wiegand1 { status = "disabled"; };
+	wiegand2 { status = "disabled"; };
+	vi { status = "disabled"; };
+	vpss { status = "disabled"; };
+	ive { status = "disabled"; };
+	dwa { status = "disabled"; };
+	rgn { status = "disabled"; };
+	vcodec { status = "disabled"; };
+	jpu { status = "disabled"; };
+	cvi_vc_drv { status = "disabled"; };
+};

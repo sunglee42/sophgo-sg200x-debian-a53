@@ -53,11 +53,16 @@ then
 		new_ethmac=$(hex2mac 48da356f$(sha512sum /device_key_legacy  | head -c 4))
 	fi
 
-	#ifconfig eth0 down
-	ip link set eth0 address ${new_ethmac}
-	#ifconfig eth0 up
-	#ifconfig end0 down
-	ip link set end0 address ${new_ethmac}
-	#ifconfig end0 up
+	configured=false
+	for interface in eth0 end0; do
+		if [ -e "/sys/class/net/$interface" ]; then
+			ip link set "$interface" address "$new_ethmac" || exit 1
+			configured=true
+		fi
+	done
+	if [ "$configured" = false ]; then
+		echo "Ethernet interface eth0 or end0 not found" >&2
+		exit 1
+	fi
 	echo "ethernet mac address: ${new_ethmac}"
 fi

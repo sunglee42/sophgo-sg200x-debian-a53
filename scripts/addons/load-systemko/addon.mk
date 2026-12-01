@@ -34,8 +34,10 @@ $(BUILDDIR)/load-systemko-stamp:
 	@echo "$(COLOUR_GREEN)Installing load-systemko for $(BOARD)$(END_COLOUR)"
 	@mkdir -p /rootfs/tmp/install/
 	@echo " load-systemko" >> /rootfs/tmp/install/systemd-enable
+ifneq ($(BOARD)-$(VARIANT),licheea53nano-e)
 	@echo " enable-backlight" >> /rootfs/tmp/install/systemd-enable
 	@echo " load-fb" >> /rootfs/tmp/install/systemd-enable
 	@echo " load-tp" >> /rootfs/tmp/install/systemd-enable
 	@echo " load-wifimod" >> /rootfs/tmp/install/systemd-enable
+endif
 	@touch $@
