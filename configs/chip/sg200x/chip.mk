@@ -1,5 +1,5 @@
 FSBLVERSION=1.2.0
-OSDRVVERSION=2024.10.14
+OSDRVVERSION=2025.11.03
 MIDDLEWAREVERSION=2024.10.14
 
 PACKAGES += " gpiod"
@@ -92,12 +92,12 @@ SDK_KERNEL_VERSION ?= 5.10
 
 ifeq ($(SDK_KERNEL_VERSION),5.10)
 SDK_KERNEL_BRANCH = licheervnano-merged-$(SDK_KERNEL_VERSION).y
-SDK_KERNEL_GIT_REF = ef8ba1a092cd995d6933017c01b70fa919a14f59
+SDK_KERNEL_GIT_REF = 36a3f6f12d30efdab21bc6cdb0ca70d3fdb511a4
 SDK_KERNEL_PATCHES = linux
 else
 # 6.12
 SDK_KERNEL_BRANCH = sg200x-$(SDK_KERNEL_VERSION).y
-SDK_KERNEL_GIT_REF = c59504154314d1a51f30703fb228934be323117a
+SDK_KERNEL_GIT_REF = 17cd31094f494e94a662f178febf9c2539e6d0d7
 SDK_KERNEL_PATCHES = linux-$(SDK_KERNEL_VERSION)
 endif
 
@@ -271,6 +271,7 @@ $(BUILDDIR)/$(BOARD)-$(VARIANT)/cvi_board_memmap.h: $(BUILDDIR)/$(BOARD)-$(VARIA
 
 $(BUILDDIR)/toolchain-prepare-patch-stamp:
 	@echo "$(COLOUR_GREEN)Patching Toolchain for $(BOARD)$(END_COLOUR)"
+	@apt-get update
 	@[ "$(TOOLCHAIN_URL)" = "X" ] || sed -i 's|^tcurl=.*|tcurl=$(TOOLCHAIN_URL)|g' /builder/replace-all-arm-toolchains.sh
 	@[ "$(TOOLCHAIN_URL)" = "X" ] || sed -i 's|^tcurl=.*|tcurl=$(TOOLCHAIN_URL)|g' /builder/replace-all-thead-toolchains.sh
 	@if [ "$(UBOOT_ARCH)" = "arm" ]; then \
@@ -370,7 +371,7 @@ $(BUILDDIR)/osdrv-prepare-checkout-stamp:
 	@echo "$(COLOUR_GREEN)Checking out OSdrv for $(BOARD)$(END_COLOUR)"
 	@mkdir -p $(BUILDDIR)
 	@git clone -b licheervnano-cvisdk $(GIT_CLONE_OPTS) $(GIT_USER_URL)/sophgo-osdrv.git $(BUILDDIR)/osdrv
-	@cd $(BUILDDIR)/osdrv && git checkout a2410f3
+	@cd $(BUILDDIR)/osdrv && git checkout e736d9c
 	@touch $@
 
 $(BUILDDIR)/osdrv-prepare-patch-stamp: $(BUILDDIR)/toolchain-prepare-patch-stamp $(BUILDDIR)/osdrv-prepare-checkout-stamp $(BUILDDIR)/linux-compile-stamp
@@ -379,6 +380,11 @@ $(BUILDDIR)/osdrv-prepare-patch-stamp: $(BUILDDIR)/toolchain-prepare-patch-stamp
 	@$(foreach file, $(wildcard /configs/common/patches/osdrv/*.patch), cd $(BUILDDIR)/osdrv && git apply --ignore-whitespace $(file);)
 	@$(foreach file, $(wildcard /configs/chip/$(CHIP_CFG)/patches/osdrv/*.patch), cd $(BUILDDIR)/osdrv && git apply --ignore-whitespace $(file);)
 	@$(foreach file, $(wildcard /configs/$(BOARD_CFG)/patches/osdrv/*.patch), cd $(BUILDDIR)/osdrv && git apply --ignore-whitespace $(file);)
+	@if [ "X$(findstring lichee,$(BOARD))" = "Xlichee" ]; then \
+		cd $(BUILDDIR)/osdrv && \
+		sed -i 's| 25000000 // 0: default, other: target clock rate| '$(MMC_MAX_FREQUENCY)' // 0: default, other: target clock rate|g' extdrv/wireless/aic8800/aic8800_bsp/aic_bsp_driver.h ; \
+		sed -i 's| 50000000 // 0: default, other: target clock rate| '$(MMC_MAX_FREQUENCY)' // 0: default, other: target clock rate|g' extdrv/wireless/aic8800/aic8800_bsp/aic_bsp_driver.h ; \
+	fi
 	@touch $@
 
 $(BUILDDIR)/osdrv-prepare-configure-stamp: $(BUILDDIR)/osdrv-prepare-patch-stamp
@@ -584,7 +590,7 @@ $(BUILDDIR)/buildroot-prepare-clone-stamp:
 
 $(BUILDDIR)/buildroot-prepare-checkout-stamp: $(BUILDDIR)/buildroot-prepare-clone-stamp
 	@echo "$(COLOUR_GREEN)Checking out Buildroot for $(BOARD)$(END_COLOUR)"
-	@cd $(BR_DIR) && git checkout d2a5ed3
+	@cd $(BR_DIR) && git checkout aad0ead
 	@touch $@
 
 $(BUILDDIR)/buildroot-prepare-clone-dl-stamp: $(BUILDDIR)/buildroot-prepare-checkout-stamp
@@ -1062,6 +1068,10 @@ $(BUILDDIR)/image-compile-stamp: $(BUILDDIR)/image-customize-stamp $(BUILDDIR)/i
 	@rm -rf /tmp/genimage/
 	@if [ "$(STORAGE_TYPE)" = "emmc" ]; then \
 		python3 /builder/python/raw2cimg.py -v $(BUILDDIR)/images/sdcard.img $(BUILDDIR)/images /configs/$(BOARD_CFG)/partition_emmc.xml; \
+		if [ "$$(head -c 4 $(BUILDDIR)/images/sdcard.img)" != "CIMG" ] ; then \
+			echo "Failed to create CIMG!" ; \
+			exit 1 ; \
+		fi ; \
 		mkdir -p /tmp/rom/; \
 		cp $(BUILDDIR)/images/sdcard.img /tmp/rom/; \
 		cp /configs/$(BOARD_CFG)/partition_emmc.xml /tmp/rom/; \
