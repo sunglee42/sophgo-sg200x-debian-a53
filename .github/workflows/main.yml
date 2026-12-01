@@ -64,27 +64,32 @@ jobs:
         uses: docker/setup-qemu-action@v4
       - name: Get Board Configs
         uses: actions/checkout@v6
+      - name: Prepare output directory
+        run: mkdir -p images
       - name: Build Images
         uses: scpcom/docker-run-action@v4
         with:
           image: ghcr.io/sunglee42/sophgo-sg200x-debian-a53:${{ github.ref_name }}
           options: --privileged -v ${{ github.workspace }}/images/:/output -v ${{ github.workspace }}/configs/:/configs/
           run: |
+            set -e
             make ARCH=${{ matrix.archs }} BOARD=${{ matrix.boards }} VARIANT=${{ matrix.variant }} STORAGE_TYPE=${{ matrix.storage }} GIT_REF=${{ github.ref_name }} image
-            chmod 777 /output/
+            test -s /output/${{ matrix.boards }}-${{ matrix.variant }}_${{ matrix.storage }}.img.lz4
+            lz4 -t /output/${{ matrix.boards }}-${{ matrix.variant }}_${{ matrix.storage }}.img.lz4
       - name: Pack
         run: |
           cd images/
           ls -lah
           tar czvf ${{ matrix.boards }}-${{ matrix.variant }}-${{ matrix.storage }}_debs.tar.gz *.deb
-          rm *.deb
-          echo "PACKAGE=${{ github.workspace }}/images/*" >> $GITHUB_ENV
+          test -s ${{ matrix.boards }}-${{ matrix.variant }}-${{ matrix.storage }}_debs.tar.gz
       - name: Upload package
         uses: actions/upload-artifact@v7
         with:
           name: image-files-${{ matrix.boards }}-${{ matrix.variant }}-${{ matrix.storage }}
           path: |
-            ${{env.PACKAGE}}
+            images/${{ matrix.boards }}-${{ matrix.variant }}_${{ matrix.storage }}.img.lz4
+            images/${{ matrix.boards }}-${{ matrix.variant }}-${{ matrix.storage }}_debs.tar.gz
+          if-no-files-found: error
   release:
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
@@ -101,5 +106,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           append_body: true
+          fail_on_unmatched_files: true
           files: |
-            image-files-*/*
+            image-files-*/*.img.lz4
+            image-files-*/*_debs.tar.gz

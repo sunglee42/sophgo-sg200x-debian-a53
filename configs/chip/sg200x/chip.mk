@@ -1083,8 +1083,8 @@ $(BUILDDIR)/image-compile-stamp: $(BUILDDIR)/image-customize-stamp $(BUILDDIR)/i
 		cp /tmp/$(BOARD)_$(STORAGE_TYPE).zip /output/; \
 		echo "$(COLOUR_GREEN)Image for $(BOARD) is $(BOARD)_$(STORAGE_TYPE).zip$(END_COLOUR)"; \
 	else \
-		lz4 -9 -f $(BUILDDIR)/images/sdcard.img /output/$(BOARD)-$(VARIANT)_$(STORAGE_TYPE).img.lz4; \
-		echo "$(COLOUR_GREEN)Image for $(BOARD) is $(BOARD)_$(STORAGE_TYPE).img$(END_COLOUR)"; \
+		lz4 -9 -f $(BUILDDIR)/images/sdcard.img /output/$(BOARD)-$(VARIANT)_$(STORAGE_TYPE).img.lz4 || exit $$?; \
+		echo "$(COLOUR_GREEN)Image for $(BOARD) is $(BOARD)-$(VARIANT)_$(STORAGE_TYPE).img.lz4$(END_COLOUR)"; \
 	fi 
 	@touch $@
 
