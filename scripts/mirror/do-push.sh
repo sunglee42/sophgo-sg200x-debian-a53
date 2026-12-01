@@ -14,6 +14,7 @@ fi
 
 checkoutbranches=true
 pushtags=true
+resumeat=-
 while [ "$#" -gt 0 ]; do
 	case "$1" in
 	--no-checkout)
@@ -22,6 +23,10 @@ while [ "$#" -gt 0 ]; do
 		;;
 	--no-tags)
 		pushtags=false
+		shift
+		;;
+	--resume-at=*)
+		resumeat=$(echo $1 | cut -d '=' -f 2-)
 		shift
 		;;
 	*)
@@ -55,6 +60,8 @@ cd $d
 for f in */.git ; do
   d=$(dirname $f)
   #echo $d
+  [ "${resumeat}" != "${d}" ] || resumeat=-
+  [ "${resumeat}" = "-" ] || continue
   cd $d
   u=$(git remote get-url origin | sed s/'\.git$'/''/g).git
   s=$u
@@ -116,7 +123,7 @@ for f in */.git ; do
     done
     git checkout $b
   elif echo $d | grep -q -E '^kernel$|^linux' ; then
-    for x in licheervnano-merged-5.10.y nanokvmpro-4.19.y licheervnano-cvisdk-5.10.y licheervnano-5.10.y sbc-6.6.y spacemit-6.6.y sbc-6.12.y sg200x-6.12.y spacemit-6.12.y ; do
+    for x in licheervnano-merged-5.10.y nanokvmpro-4.19.y licheervnano-cvisdk-5.10.y licheervnano-5.10.y sbc-6.6.y sg200x-6.6.y spacemit-6.6.y sbc-6.12.y sg200x-6.12.y spacemit-6.12.y ; do
       do_pull_push $x $u $s
     done
     git checkout $b
